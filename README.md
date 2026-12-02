@@ -147,8 +147,8 @@ Readlytics is deployed on [Render](https://render.com/) with the Blueprint file 
 4. Render will detect [`render.yaml`](render.yaml) and propose:
    - one static frontend
    - three free web services
-   - one free Postgres database
-5. Review the service names and deploy.
+5. Create a Free PostgreSQL project in Neon separately. Set the same SSL-enabled `DATABASE_URL` for all three backend services when prompted; never commit the URL.
+6. Review the service names and deploy.
 
 The frontend receives live backend URLs through Render environment variables, and each backend service initializes the shared Postgres schema on startup.
 
@@ -171,12 +171,14 @@ Each backend service supports:
 - `JWT_SECRET`
 - `CORS_ORIGIN`
 
-In Render, the Blueprint sets these for you. For local development, the services can still run with the Postgres `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, and `PGDATABASE` variables.
+In Render, set `DATABASE_URL` manually for each backend service. The Blueprint supplies the other variables. Use the same Neon database URL for all three services and retain `sslmode=require` (or stricter SSL verification). For local development, the services can still run with the Postgres `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, and `PGDATABASE` variables.
 
 ### Render Notes
 
 - The Blueprint uses free plans by default.
-- Free Render Postgres expires after 30 days unless upgraded.
+- Database hosting is external (Neon Free), with usage limits. Render Free Postgres expires after 30 days and is no longer provisioned by this Blueprint.
+- For an existing deployment, changing the Blueprint alone does not replace its database URL: update `DATABASE_URL` in all three backend dashboards and redeploy. Preserve the existing shared `JWT_SECRET`.
+- Before switching a populated database, export and restore its data if accessible. An empty Neon database restores service availability but does not recover expired Render data. Keep the suspended database intact while recovery is considered.
 - Free web services spin down after inactivity, so the first request after idle time can be slow.
 - RabbitMQ is still part of the local architecture, but the current deployed version does not require it because live event-driven features are not wired yet.
 
